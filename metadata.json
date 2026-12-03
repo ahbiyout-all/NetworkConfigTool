@@ -1,0 +1,6 @@
+{
+  "name": "컴퓨터 이름 및 IP 네트워크 간편 설정 도구",
+  "description": "Windows 컴퓨터 이름 변경, 유/무선 IP 및 DNS 간편 설정, 원클릭 PowerShell/Batch/Python 스크립트 생성 및 포터블 EXE 빌더 도구 (개발자: AhBiYout)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

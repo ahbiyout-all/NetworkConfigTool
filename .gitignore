@@ -1,0 +1,132 @@
+# ==============================================================================
+# Git Ignore Configuration - NetworkConfigTool
+# Developer: AhBiYout (GitHub: AhBiYout-all)
+# Repository: https://github.com/AhBiYout-all/NetworkConfigTool
+# ==============================================================================
+# 핵심 원칙:
+# 1. 실제 앱 빌드·실행·문서에 꼭 필요한 핵심 파일만 GitHub에 업로드합니다.
+# 2. 깃허브 푸시/동기화 스크립트, 로컬 실행환경 잔여물, 빌드 산출물, 개인정보를 엄격히 제외합니다.
+# ==============================================================================
+
+# GitHub Local Push / Sync Scripts (원격 저장소 업로드 제외)
+github_sync.bat
+github_sync.sh
+scripts/github_sync.bat
+scripts/github_sync.sh
+
+# AI Studio / Local Container Workspace & Temp Assets
+assets/
+workspace/
+.aistudio/
+bun.lock
+
+# Node.js & Web Build Artifacts
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Python Build & Bytecode Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+*.manifest
+*.spec
+
+# Native C / C++ Compiler & Compiled Binary Artifacts
+*.obj
+*.o
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.idb
+*.dll
+src_native/*.obj
+src_native/*.o
+src_native/*.dll
+
+# Installer / Release Staging & Locally Generated Executables
+# (Release assets belong exclusively in GitHub Releases)
+Output/
+dist_release/
+dist_bin/
+PortableNetworkConfig/
+ping_logs/
+*.exe
+*.msi
+*.zip
+*.7z
+*.apk
+*.ipa
+!icon.ico
+
+# Environment Variables & Sensitive Credentials (PRIVACY PROTECTION)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.cer
+*.crt
+*.csr
+credentials*.json
+secrets*.json
+personal*.txt
+*private*
+*secret*
+*credential*
+emails.txt
+contacts.txt
+id_rsa*
+*.log
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# Editor & IDE Files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.bak
+*.iss.bak
+*.tmp
+*~

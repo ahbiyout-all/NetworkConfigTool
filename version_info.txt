@@ -1,0 +1,58 @@
+# UTF-8
+# ==============================================================================
+# Windows Executable Version Information Resource (PyInstaller / Windows PE Header)
+# 이 파일은 생성되는 .exe 파일의 Windows 탐색기 [마우스 우클릭 -> 속성 -> 자세히] 탭 메타데이터를 정의합니다.
+# ==============================================================================
+
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    # 파일 버전 및 제품 버전 (MAJOR, MINOR, PATCH, BUILD)
+    filevers=(2, 6, 0, 0),
+    prodvers=(2, 6, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+        # 한국어(0412) / 유니코드(04b0)
+        StringTable(
+          u'041204b0',
+          [
+            StringStruct(u'CompanyName', u'(주)청운정보시스템 (cisnet.co.kr)'),
+            StringStruct(u'FileDescription', u'NetworkConfigTool - Windows 컴퓨터 이름 & IP 간편 설정기'),
+            StringStruct(u'FileVersion', u'2.6.0.0'),
+            StringStruct(u'InternalName', u'NetworkConfigTool'),
+            StringStruct(u'LegalCopyright', u'© 2025-2026 AhBiYout All rights reserved.'),
+            StringStruct(u'OriginalFilename', u'NetworkConfigTool.exe'),
+            StringStruct(u'ProductName', u'NetworkConfigTool'),
+            StringStruct(u'ProductVersion', u'2.6.0'),
+            StringStruct(u'Comments', u'Windows 컴퓨터 이름 및 고정IP/DHCP 간편 설정 유틸리티 (순수 창작 WinNetCoreNative.dll C엔진 & ARP IP 충돌 감지) | 소속: https://www.cisnet.co.kr | 블로그: https://ahbiyoutvibe.blogspot.com/'),
+            StringStruct(u'LegalTrademarks', u'AhBiYout')
+          ]
+        ),
+        # 영어(0409) / 유니코드(04b0)
+        StringTable(
+          u'040904b0',
+          [
+            StringStruct(u'CompanyName', u'(주)청운정보시스템 (cisnet.co.kr)'),
+            StringStruct(u'FileDescription', u'NetworkConfigTool - Windows Network & Hostname Configurator'),
+            StringStruct(u'FileVersion', u'2.6.0.0'),
+            StringStruct(u'InternalName', u'NetworkConfigTool'),
+            StringStruct(u'LegalCopyright', u'© 2025-2026 AhBiYout All rights reserved.'),
+            StringStruct(u'OriginalFilename', u'NetworkConfigTool.exe'),
+            StringStruct(u'ProductName', u'NetworkConfigTool'),
+            StringStruct(u'ProductVersion', u'2.6.0'),
+            StringStruct(u'Comments', u'Windows Computer Name & Static/DHCP IP Configurator (Native C Engine & ARP IP Conflict Detection) | https://www.cisnet.co.kr | blog: https://ahbiyoutvibe.blogspot.com/'),
+            StringStruct(u'LegalTrademarks', u'AhBiYout')
+          ]
+        )
+      ]
+    ),
+    VarFileInfo([VarStruct(u'Translation', [1042, 1200, 1033, 1200])])
+  ]
+)

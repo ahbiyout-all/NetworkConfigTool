@@ -1,0 +1,10 @@
+LIBRARY WinNetCoreNative
+EXPORTS
+    WinNetCore_GetVersion
+    WinNetCore_CheckIpConflict
+    WinNetCore_FastIcmpPing
+    WinNetCore_GetAdaptersCount
+    WinNetCore_GetAdapterInfo
+    WinNetCore_SetComputerName
+    WinNetCore_FlushDnsCache
+    WinNetCore_CheckAdminElevation

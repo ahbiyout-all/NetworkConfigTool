@@ -1,0 +1,46 @@
+name: CI Pipeline & Privacy Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate-and-test:
+    name: Lint, Version Sync & Privacy Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Check out repository
+        uses: actions/checkout@v4
+
+      # [2026 EOL 정책 준수] Node.js 20 폐기 -> Node.js 22 LTS 채택
+      - name: ⚙️ Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 📦 Install npm dependencies
+        run: npm install
+
+      - name: 🔍 TypeScript Compilation Check (Lint)
+        run: npm run lint
+
+      - name: 🏗️ Web Assets Build Verification
+        run: npm run build
+
+      - name: 🐍 Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🔄 Verify Version Metadata Synchronization
+        run: python3 scripts/sync_version.py --check
+
+      - name: 🔒 Privacy & Email Leak Verification
+        run: python3 scripts/check_privacy.py
+
+      - name: 🐍 Python Syntax & GUI Sanity Check
+        run: python3 -m py_compile main.py build.py scripts/sync_version.py scripts/check_privacy.py

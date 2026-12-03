@@ -1,0 +1,142 @@
+name: Build and Release Installer (Windows PC)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '수동 릴리스 버전 (예: 2.6.0, 비워두면 package.json 기준)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Release Windows Unpacked Installer Only
+    runs-on: windows-latest
+
+    steps:
+      - name: 📥 Check out repository
+        uses: actions/checkout@v4
+
+      # [중요] 2026 EOL 정책 반영: Node.js 20 폐기에 따라 Node.js 22 LTS 사용 (Node.js 24 호환)
+      - name: ⚙️ Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 🐍 Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: 🔄 Auto-Sync Version Metadata Across All Files
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          python scripts/sync_version.py --from-env
+          python scripts/sync_version.py --check
+
+      - name: 🔒 Run Privacy & Sensitive Data Verification
+        run: |
+          python scripts/check_privacy.py
+
+      - name: 📦 Install Node.js Dependencies & Build Web Assets
+        run: |
+          npm install
+          npm run lint
+          npm run build
+
+      - name: 🛠️ Install Inno Setup 6 & Build Dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          choco install innosetup --no-progress
+          $isccPath = "C:\Program Files (x86)\Inno Setup 6"
+          if (Test-Path $isccPath) {
+            echo "$isccPath" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: ⚡ Compile Native C DLL (WinNetCoreNative.dll)
+        shell: cmd
+        run: |
+          cd src_native
+          call build_dll.bat
+          if exist WinNetCoreNative.dll (
+            copy /y WinNetCoreNative.dll ..\
+            echo [성공] WinNetCoreNative.dll 컴파일 및 루트 디렉터리 복사 완료
+          ) else (
+            echo [안내] MSVC 환경 미감지 - Win32 IpHlpApi 네이티브 폴백 모드로 진행
+          )
+          cd ..
+
+      - name: 📦 Build Unpacked Multi-File App (--onedir) & Inno Setup Installer
+        shell: pwsh
+        run: |
+          python build.py --installer-only
+
+      - name: 📦 Verify or Compile Inno Setup Installer (ISCC.exe)
+        shell: pwsh
+        run: |
+          $setupExe = Get-ChildItem -Path "Output" -Filter "NetworkConfigTool_Setup_v*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $setupExe) {
+            $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+            if (-not $iscc) {
+              $candidate = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+              if (Test-Path $candidate) { $iscc = $candidate }
+            }
+            if (-not $iscc) {
+              $candidate2 = "C:\Program Files\Inno Setup 6\ISCC.exe"
+              if (Test-Path $candidate2) { $iscc = $candidate2 }
+            }
+            if ($iscc) {
+              Write-Host "Inno Setup Compiler 실행: $iscc"
+              & $iscc installer.iss
+            } else {
+              Write-Error "Inno Setup 컴파일러(ISCC.exe)를 찾을 수 없습니다."
+              exit 1
+            }
+          }
+
+      - name: 🚚 Prepare Clean Single Installer Asset for Release
+        shell: pwsh
+        run: |
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = if ($env:GITHUB_REF_NAME -and $env:GITHUB_REF_NAME.StartsWith("v")) { $env:GITHUB_REF_NAME } else { "v$pkgVer" }
+
+          New-Item -ItemType Directory -Force -Path "dist_release" | Out-Null
+
+          $setupExe = Get-ChildItem -Path "Output" -Filter "*Setup*.exe" | Select-Object -First 1
+          if (-not $setupExe) {
+            $setupExe = Get-ChildItem -Path "." -Filter "*Setup*.exe" | Select-Object -First 1
+          }
+
+          if ($setupExe) {
+            $destName = "NetworkConfigTool_Setup_${tag}.exe"
+            Copy-Item -Path $setupExe.FullName -Destination "dist_release/$destName"
+            Write-Host "✅ 배포용 인스톨러 단일 파일 준비 완료: dist_release/$destName"
+            Write-Host "   파일 크기: $([math]::Round((Get-Item "dist_release/$destName").Length / 1MB, 2)) MB"
+          } else {
+            Write-Error "❌ Output 폴더에서 생성된 Inno Setup 설치 파일을 찾을 수 없습니다."
+            exit 1
+          }
+
+      # [중요 원칙] 깃허브 릴리스에는 불필요한 문서/포터블 파일 없이 오직 '인스톨러 파일만' 첨부
+      - name: 🚀 Publish GitHub Release (Installer Asset Only)
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist_release/NetworkConfigTool_Setup_*.exe
+          name: "NetworkConfigTool ${{ github.ref_name }}"
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
