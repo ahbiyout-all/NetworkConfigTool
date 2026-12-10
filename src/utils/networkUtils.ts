@@ -2857,6 +2857,9 @@ export function generateGitHubWorkflowYaml(): string {
 
 on:
   push:
+    branches:
+      - main
+      - master
     tags:
       - 'v*'
   workflow_dispatch:
@@ -2868,6 +2871,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-windows-installer
+  cancel-in-progress: true
 
 env:
   PYTHONUTF8: '1'
@@ -2893,7 +2900,6 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-          cache: 'pip'
 
       - name: 🔄 Auto-Sync Version Metadata Across All Files
         shell: pwsh
@@ -2908,12 +2914,13 @@ jobs:
           python scripts/check_privacy.py
 
       - name: 📦 Install Node.js Dependencies & Build Web Assets
+        shell: pwsh
         run: |
-          npm ci
+          if (Test-Path "package-lock.json") { npm ci } else { npm install }
           npm run lint
           npm run build
 
-      - name: 🛠️ Install Inno Setup 6 & Build Tools
+      - name: 🛠️ Install Inno Setup 6 & Korean Language Pack
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -2922,8 +2929,37 @@ jobs:
           if (-not (Test-Path "$isccPath\\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
+          if (-not (Test-Path "$isccPath\\ISCC.exe")) {
+            $altPath = "C:\\Program Files\\Inno Setup 6"
+            if (Test-Path "$altPath\\ISCC.exe") { $isccPath = $altPath }
+          }
           if (Test-Path $isccPath) {
             echo "$isccPath" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $koreanIsl = Join-Path $isccPath "Languages\\Korean.isl"
+            if (-not (Test-Path $koreanIsl)) {
+              $langDir = Join-Path $isccPath "Languages"
+              New-Item -ItemType Directory -Force -Path $langDir | Out-Null
+              $urls = @(
+                "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Korean.isl",
+                "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Korean.isl"
+              )
+              $downloaded = $false
+              foreach ($u in $urls) {
+                try {
+                  Invoke-WebRequest -Uri $u -OutFile $koreanIsl -UseBasicParsing -ErrorAction Stop
+                  if ((Test-Path $koreanIsl) -and ((Get-Item $koreanIsl).Length -gt 500)) {
+                    $downloaded = $true
+                    break
+                  }
+                } catch {}
+              }
+              if (-not $downloaded) {
+                $defaultIsl = Join-Path $isccPath "Default.isl"
+                if (Test-Path $defaultIsl) {
+                  Copy-Item -Path $defaultIsl -Destination $koreanIsl -Force
+                }
+              }
+            }
           }
 
       - name: ⚡ Compile Native C DLL (WinNetCoreNative.dll)
@@ -2954,6 +2990,7 @@ jobs:
             }
             if ($iscc) {
               & $iscc installer.iss
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
           }
 
@@ -2986,12 +3023,14 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: \${{ steps.get_tag.outputs.TAG }}
+          target_commitish: \${{ github.sha }}
           files: dist_release/NetworkConfigTool_Setup_*.exe
           name: "NetworkConfigTool \${{ steps.get_tag.outputs.TAG }}"
           generate_release_notes: true
           draft: false
           prerelease: false
           make_latest: true
+          overwrite_files: true
         env:
           GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
 `;

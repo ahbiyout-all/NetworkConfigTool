@@ -41,7 +41,6 @@ AppUpdatesURL={#MyAppUpdatesURL}
 DefaultDirName={autopf}\NetworkConfigTool
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-LicenseFile=
 OutputDir=Output
 OutputBaseFilename=NetworkConfigTool_Setup_v{#MyAppVersion}
 SetupIconFile=icon.ico
