@@ -178,8 +178,8 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
           <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-xs text-blue-900 flex items-start gap-2.5">
             <Download className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <strong className="font-bold block text-blue-950">단일 인스톨러 배포 안내 (Clean Release Asset)</strong>
-              GitHub 릴리스에는 불필요한 파일 없이 <strong>PC용 단일 설치 파일(Installer .exe)</strong>만 깨끗하게 생성되어 첨부됩니다.
+              <strong className="font-bold block text-blue-950">공식 설치 파일 & 포터블 실행 파일 배포 안내</strong>
+              GitHub 릴리스에는 <strong>PC용 공식 인스톨러(Setup .exe)</strong>와 <strong>무설치 포터블 실행 파일(Portable .exe)</strong>이 함께 생성되어 첨부됩니다.
             </div>
           </div>
         </div>

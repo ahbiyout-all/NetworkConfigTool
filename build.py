@@ -154,7 +154,7 @@ def main():
         help="폴더 풀림(--onedir) 및 Inno Setup 인스톨러만 생성 (포터블 EXE 제외)"
     )
     args = parser.parse_args()
-    installer_only = args.installer_only or (os.environ.get("GITHUB_ACTIONS", "").lower() == "true")
+    installer_only = args.installer_only
 
     print("=" * 65)
     print("  NetworkConfigTool v2.6.0 - 빌더")

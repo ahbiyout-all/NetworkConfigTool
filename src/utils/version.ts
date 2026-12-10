@@ -93,10 +93,13 @@ export async function checkGitHubUpdate(currentVersion: string = APP_VERSION): P
     const latestVersion = rawTag.replace(/^v/, '').trim();
     const hasUpdate = compareSemVer(latestVersion, currentVersion) > 0;
 
-    // 인스톨러(.exe) 자산 검색
+    // 인스톨러(*Setup*.exe) 우선 검색, 없으면 일반 .exe 자산 검색
     let downloadUrl: string | undefined = undefined;
     if (Array.isArray(data.assets) && data.assets.length > 0) {
-      const exeAsset = data.assets.find((a: any) => 
+      const setupAsset = data.assets.find((a: any) =>
+        typeof a.name === 'string' && a.name.toLowerCase().includes('setup') && a.name.toLowerCase().endsWith('.exe')
+      );
+      const exeAsset = setupAsset || data.assets.find((a: any) =>
         typeof a.name === 'string' && a.name.toLowerCase().endsWith('.exe')
       );
       if (exeAsset && exeAsset.browser_download_url) {

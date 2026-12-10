@@ -2853,7 +2853,7 @@ echo "==========================================================================
 }
 
 export function generateGitHubWorkflowYaml(): string {
-  return `name: Build and Release Installer (Windows PC)
+  return `name: Build and Release Installer & Portable EXE
 
 on:
   push:
@@ -2882,7 +2882,7 @@ env:
 
 jobs:
   build-and-release:
-    name: Build & Release Windows Unpacked Installer Only
+    name: Build & Release Windows Installer & Portable EXE
     runs-on: windows-latest
 
     steps:
@@ -2974,10 +2974,10 @@ jobs:
           )
           cd ..
 
-      - name: 📦 Build Unpacked Multi-File App (--onedir) & Inno Setup Installer
+      - name: 📦 Build Unpacked App (--onedir), Installer & Portable EXE (--onefile)
         shell: pwsh
         run: |
-          python build.py --installer-only
+          python build.py
 
       - name: 📦 Verify or Compile Inno Setup Installer (ISCC.exe)
         shell: pwsh
@@ -3004,11 +3004,12 @@ jobs:
           echo "TAG=$tag" >> $env:GITHUB_OUTPUT
           Write-Host "Release Tag: $tag"
 
-      - name: 🚚 Prepare Clean Single Installer Asset for Release
+      - name: 🚚 Prepare Installer & Portable EXE Assets for Release
         shell: pwsh
         run: |
           $tag = "\${{ steps.get_tag.outputs.TAG }}"
           New-Item -ItemType Directory -Force -Path "dist_release" | Out-Null
+
           $setupExe = Get-ChildItem -Path "Output" -Filter "*Setup*.exe" | Select-Object -First 1
           if ($setupExe) {
             $destName = "NetworkConfigTool_Setup_\${tag}.exe"
@@ -3019,13 +3020,28 @@ jobs:
             exit 1
           }
 
-      # [릴리스 규칙] 불필요한 파일 없이 '인스톨러 파일만' 릴리스 자산으로 업로드
-      - name: 🚀 Publish GitHub Release (Installer Asset Only)
+          $portableExe = Get-ChildItem -Path "." -Filter "NetworkConfigTool_v*.exe" | Select-Object -First 1
+          if (-not $portableExe) {
+            $portableExe = Get-ChildItem -Path "dist" -Filter "NetworkConfigTool_Portable.exe" | Select-Object -First 1
+          }
+          if ($portableExe) {
+            $destPortable = "NetworkConfigTool_Portable_\${tag}.exe"
+            Copy-Item -Path $portableExe.FullName -Destination "dist_release/$destPortable"
+            Write-Host "✅ 포터블 EXE 자산 준비 완료: dist_release/$destPortable"
+          } else {
+            Write-Error "❌ 포터블 EXE 파일을 찾을 수 없습니다."
+            exit 1
+          }
+
+      # 🚀 인스톨러 + 포터블 단일 EXE 자산 동시 릴리스 게시
+      - name: 🚀 Publish GitHub Release (Installer & Portable Assets)
         uses: softprops/action-gh-release@v3
         with:
           tag_name: \${{ steps.get_tag.outputs.TAG }}
           target_commitish: \${{ github.sha }}
-          files: dist_release/NetworkConfigTool_Setup_*.exe
+          files: |
+            dist_release/NetworkConfigTool_Setup_*.exe
+            dist_release/NetworkConfigTool_Portable_*.exe
           name: "NetworkConfigTool \${{ steps.get_tag.outputs.TAG }}"
           generate_release_notes: true
           draft: false

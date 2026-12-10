@@ -689,12 +689,18 @@ def check_for_updates_sync():
                 release_url = data.get("html_url", GITHUB_RELEASES_URL)
                 download_url = release_url
                 
-                # 인스톨러(.exe) 자산 검색
-                for asset in data.get("assets", []):
-                    name = asset.get("name", "")
-                    if name.lower().endswith(".exe"):
-                        download_url = asset.get("browser_download_url", release_url)
-                        break
+                # 인스톨러(*Setup*.exe) 우선 검색, 없으면 일반 .exe 자산 검색
+                exe_assets = [
+                    a for a in data.get("assets", [])
+                    if str(a.get("name", "")).lower().endswith(".exe")
+                ]
+                setup_assets = [
+                    a for a in exe_assets
+                    if "setup" in str(a.get("name", "")).lower()
+                ]
+                picked = setup_assets[0] if setup_assets else (exe_assets[0] if exe_assets else None)
+                if picked:
+                    download_url = picked.get("browser_download_url", release_url)
                         
                 return {
                     "has_update": has_update,
