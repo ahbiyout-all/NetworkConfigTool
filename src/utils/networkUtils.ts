@@ -2916,7 +2916,8 @@ jobs:
       - name: 📦 Install Node.js Dependencies & Build Web Assets
         shell: pwsh
         run: |
-          if (Test-Path "package-lock.json") { npm ci } else { npm install }
+          if (Test-Path "package-lock.json") { Remove-Item -Path "package-lock.json" -Force }
+          npm install --include=optional
           npm run lint
           npm run build
 
