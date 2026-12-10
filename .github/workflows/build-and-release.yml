@@ -106,11 +106,19 @@ jobs:
             }
           }
 
-      - name: 🚚 Prepare Clean Installer & Portable Executable Assets for Release
+      - name: 🏷️ Determine Release Tag
+        id: get_tag
         shell: pwsh
         run: |
           $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = if ($env:GITHUB_REF_NAME -and $env:GITHUB_REF_NAME.StartsWith("v")) { $env:GITHUB_REF_NAME } else { "v$pkgVer" }
+          echo "TAG=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Release Tag: $tag"
+
+      - name: 🚚 Prepare Clean Installer & Portable Executable Assets for Release
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.get_tag.outputs.TAG }}"
 
           New-Item -ItemType Directory -Force -Path "dist_release" | Out-Null
 
@@ -147,10 +155,11 @@ jobs:
       - name: 🚀 Publish GitHub Release (Installer & Portable Assets)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.get_tag.outputs.TAG }}
           files: |
             dist_release/NetworkConfigTool_Setup_*.exe
             dist_release/NetworkConfigTool_Portable_*.exe
-          name: "NetworkConfigTool ${{ github.ref_name }}"
+          name: "NetworkConfigTool ${{ steps.get_tag.outputs.TAG }}"
           generate_release_notes: true
           draft: false
           prerelease: false
