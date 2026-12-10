@@ -119,7 +119,7 @@ Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#MyApp
 Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#MyAppNameEn}"" dir=out action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=any"; Flags: runhidden
 
 ; 설치 완료 후 앱 자동 실행 옵션 (사용자 선택)
-Filename: "{app}\\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; ------------------------------------------------------------------------------

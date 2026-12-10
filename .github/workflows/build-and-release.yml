@@ -1,4 +1,4 @@
-name: Build and Release Installer & Portable EXE
+name: Build and Release Installer (Windows PC)
 
 on:
   push:
@@ -16,22 +16,22 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build & Release Windows Installer & Portable EXE
+    name: Build & Release Windows Unpacked Installer Only
     runs-on: windows-latest
 
     steps:
       - name: 📥 Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # [중요] 2026 EOL 정책 반영: Node.js 20 폐기에 따라 Node.js 22 LTS 사용
+      # [중요] 2026 EOL 정책 반영: Node.js 20 폐기에 따라 Node.js 22 LTS + Node 24 네이티브 액션 사용
       - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: 🐍 Setup Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -50,7 +50,7 @@ jobs:
 
       - name: 📦 Install Node.js Dependencies & Build Web Assets
         run: |
-          npm install
+          npm ci
           npm run lint
           npm run build
 
@@ -72,16 +72,16 @@ jobs:
           call build_dll.bat
           if exist WinNetCoreNative.dll (
             copy /y WinNetCoreNative.dll ..\
-            echo [성공] WinNetCoreNative.dll 컴파일 및 루트 디렉터리 복사 완료
+            echo [OK] WinNetCoreNative.dll compiled and copied to root
           ) else (
-            echo [안내] MSVC 환경 미감지 - Win32 IpHlpApi 네이티브 폴백 모드로 진행
+            echo [INFO] MSVC not detected - using Win32 IpHlpApi native fallback
           )
           cd ..
 
       - name: 📦 Build Unpacked Multi-File App (--onedir) & Inno Setup Installer
         shell: pwsh
         run: |
-          python build.py
+          python build.py --installer-only
 
       - name: 📦 Verify or Compile Inno Setup Installer (ISCC.exe)
         shell: pwsh
@@ -98,10 +98,10 @@ jobs:
               if (Test-Path $candidate2) { $iscc = $candidate2 }
             }
             if ($iscc) {
-              Write-Host "Inno Setup Compiler 실행: $iscc"
+              Write-Host "Running Inno Setup Compiler: $iscc"
               & $iscc installer.iss
             } else {
-              Write-Error "Inno Setup 컴파일러(ISCC.exe)를 찾을 수 없습니다."
+              Write-Error "Inno Setup Compiler (ISCC.exe) not found."
               exit 1
             }
           }
@@ -115,14 +115,13 @@ jobs:
           echo "TAG=$tag" >> $env:GITHUB_OUTPUT
           Write-Host "Release Tag: $tag"
 
-      - name: 🚚 Prepare Clean Installer & Portable Executable Assets for Release
+      - name: 🚚 Prepare Clean Single Installer Asset for Release
         shell: pwsh
         run: |
           $tag = "${{ steps.get_tag.outputs.TAG }}"
 
           New-Item -ItemType Directory -Force -Path "dist_release" | Out-Null
 
-          # 1. 인스톨러 파일 복사
           $setupExe = Get-ChildItem -Path "Output" -Filter "*Setup*.exe" | Select-Object -First 1
           if (-not $setupExe) {
             $setupExe = Get-ChildItem -Path "." -Filter "*Setup*.exe" | Select-Object -First 1
@@ -131,34 +130,18 @@ jobs:
           if ($setupExe) {
             $destName = "NetworkConfigTool_Setup_${tag}.exe"
             Copy-Item -Path $setupExe.FullName -Destination "dist_release/$destName"
-            Write-Host "✅ 인스톨러 자산 준비 완료: dist_release/$destName"
+            Write-Host "✅ 공식 인스톨러 자산 준비 완료: dist_release/$destName"
           } else {
             Write-Error "❌ Output 폴더에서 생성된 Inno Setup 설치 파일을 찾을 수 없습니다."
             exit 1
           }
 
-          # 2. 포터블 EXE 파일 복사
-          $portableExe = Get-ChildItem -Path "." -Filter "NetworkConfigTool_v*.exe" | Select-Object -First 1
-          if (-not $portableExe) {
-            $portableExe = Get-ChildItem -Path "dist" -Filter "NetworkConfigTool.exe" | Select-Object -First 1
-          }
-
-          if ($portableExe) {
-            $destPortable = "NetworkConfigTool_Portable_${tag}.exe"
-            Copy-Item -Path $portableExe.FullName -Destination "dist_release/$destPortable"
-            Write-Host "✅ 포터블 EXE 자산 준비 완료: dist_release/$destPortable"
-          } else {
-            Write-Warning "⚠️ 포터블 EXE 파일을 찾지 못했습니다. 인스톨러만 릴리스에 첨부됩니다."
-          }
-
-      # 🚀 GitHub 릴리스에 인스톨러 및 포터블 EXE 파일 동시 첨부
-      - name: 🚀 Publish GitHub Release (Installer & Portable Assets)
-        uses: softprops/action-gh-release@v2
+      # 🚀 [릴리스 규칙] 불필요한 파일 없이 PC용 단일 인스톨러 파일만 릴리스 자산으로 업로드
+      - name: 🚀 Publish GitHub Release (Installer Asset Only)
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.get_tag.outputs.TAG }}
-          files: |
-            dist_release/NetworkConfigTool_Setup_*.exe
-            dist_release/NetworkConfigTool_Portable_*.exe
+          files: dist_release/NetworkConfigTool_Setup_*.exe
           name: "NetworkConfigTool ${{ steps.get_tag.outputs.TAG }}"
           generate_release_notes: true
           draft: false

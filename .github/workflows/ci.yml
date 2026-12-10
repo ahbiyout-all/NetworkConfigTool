@@ -13,17 +13,17 @@ jobs:
 
     steps:
       - name: 📥 Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # [2026 EOL 정책 준수] Node.js 20 폐기 -> Node.js 22 LTS 채택
+      # [2026 EOL 정책 준수] Node.js 20 폐기 -> Node.js 22 LTS + Node 24 네이티브 액션 채택
       - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: 📦 Install npm dependencies
-        run: npm install
+        run: npm ci
 
       - name: 🔍 TypeScript Compilation Check (Lint)
         run: npm run lint
@@ -32,7 +32,7 @@ jobs:
         run: npm run build
 
       - name: 🐍 Setup Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 

@@ -16,6 +16,7 @@ scripts/github_sync.sh
 
 # AI Studio / Local Container Workspace & Temp Assets
 assets/
+public/assets/
 workspace/
 .aistudio/
 bun.lock

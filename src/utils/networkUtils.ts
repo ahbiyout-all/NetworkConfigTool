@@ -2629,7 +2629,7 @@ pause
 export function generateGitHubSyncBat(): string {
   return `@echo off
 setlocal EnableExtensions
-title GitHub Auto-Sync & Release Tool - AhBiYout (AhBiYout-all)
+title GitHub Auto-Sync ^& Release Tool - AhBiYout (AhBiYout-all)
 echo ==============================================================================
 echo  GitHub Auto-Sync ^& Release Script (Excluded from GitHub Upload)
 echo  Developer: AhBiYout ^| Copyright: AhBiYout ^| GitHub: AhBiYout-all
@@ -2644,26 +2644,29 @@ cd /d "%~dp0\\.."
 set "PY_CMD="
 python --version >nul 2>&1
 if not errorlevel 1 set "PY_CMD=python"
-if not defined PY_CMD (
-    py --version >nul 2>&1
-    if not errorlevel 1 set "PY_CMD=py"
-)
-if not defined PY_CMD (
-    echo [ERROR] Python is not installed or not registered in PATH.
-    pause
-    exit /b 1
-)
+if defined PY_CMD goto :CHECK_PRIVACY
+py --version >nul 2>&1
+if not errorlevel 1 set "PY_CMD=py"
+if defined PY_CMD goto :CHECK_PRIVACY
 
+echo [ERROR] Python is not installed or not registered in PATH.
+pause
+exit /b 1
+
+:CHECK_PRIVACY
 :: 1. Privacy and sensitive data check
 echo [1/6] Running privacy and sensitive data check ^(emails, API keys, temp files^)...
 %PY_CMD% scripts/check_privacy.py
-if errorlevel 1 (
-    echo.
-    echo [ERROR] Privacy or security policy violation detected. Commit aborted.
-    pause
-    exit /b 1
-)
+if errorlevel 1 goto :PRIVACY_ERR
+goto :SYNC_VER
 
+:PRIVACY_ERR
+echo.
+echo [ERROR] Privacy or security policy violation detected. Commit aborted.
+pause
+exit /b 1
+
+:SYNC_VER
 :: 2. Version check and cross-file synchronization
 echo.
 echo [2/6] Checking and synchronizing project version...
@@ -2671,13 +2674,16 @@ for /f "tokens=2 delims=:, " %%a in ('findstr "\\"version\\":" package.json') do
 echo Current version: v%CURRENT_VER%
 set "NEW_VER="
 set /p NEW_VER="Enter new version ^(e.g. 2.6.1^) or press Enter to keep v%CURRENT_VER%: "
-if "%NEW_VER%"=="" (
-    %PY_CMD% scripts/sync_version.py
-    set "APP_VER=%CURRENT_VER%"
-) else (
-    %PY_CMD% scripts/sync_version.py --version "%NEW_VER%"
-    set "APP_VER=%NEW_VER%"
-)
+if "%NEW_VER%"=="" goto :SYNC_KEEP
+%PY_CMD% scripts/sync_version.py --version "%NEW_VER%"
+set "APP_VER=%NEW_VER%"
+goto :SYNC_DONE
+
+:SYNC_KEEP
+%PY_CMD% scripts/sync_version.py
+set "APP_VER=%CURRENT_VER%"
+
+:SYNC_DONE
 echo Synchronized release version: v%APP_VER%
 
 :: 3. Clean build cache and temporary files
@@ -2691,10 +2697,29 @@ if exist "build" rmdir /s /q "build"
 if exist "Output" rmdir /s /q "Output"
 del /q *.pyc *.tmp *.log *.iss.bak 2>nul
 
+:: 3.5. Ensure Git repository is initialized (for downloaded ZIP archives)
+if exist ".git" goto :CHECK_GIT_IDENTITY
+echo.
+echo [3.5] Initializing Git repository and remote for downloaded project...
+git init
+git branch -M main
+git remote add origin https://github.com/AhBiYout-all/NetworkConfigTool.git
+git config user.name "AhBiYout"
+
+:CHECK_GIT_IDENTITY
+git config user.name >nul 2>&1
+if errorlevel 1 git config user.name "AhBiYout"
+git config user.email >nul 2>&1
+if not errorlevel 1 goto :UNTRACK_FILES
+set "GIT_EMAIL="
+set /p GIT_EMAIL="Enter Git author email for local commits: "
+if not "%GIT_EMAIL%"=="" git config user.email "%GIT_EMAIL%"
+
+:UNTRACK_FILES
 :: 4. Untrack local sync scripts and excluded files from Git index
 echo.
 echo [4/6] Untracking local sync scripts ^(.bat/.sh^) and excluded directories...
-git rm -r --cached --ignore-unmatch scripts/github_sync.bat scripts/github_sync.sh github_sync.bat github_sync.sh bun.lock assets workspace >nul 2>&1
+git rm -r --cached --ignore-unmatch scripts/github_sync.bat scripts/github_sync.sh github_sync.bat github_sync.sh bun.lock assets public/assets workspace >nul 2>&1
 
 :: 5. Stage essential files and inspect Git status
 echo.
@@ -2714,19 +2739,27 @@ set "PUSH_CONFIRM="
 set /p PUSH_CONFIRM="Push to remote repository ^(origin main^)? ^(Y/N^): "
 if /i not "%PUSH_CONFIRM%"=="Y" goto :DONE_SYNC
 
-git push origin main
-if errorlevel 1 (
-    echo [ERROR] git push origin main failed.
-    goto :DONE_SYNC
-)
+git push -u origin main
+if not errorlevel 1 goto :ASK_TAG
+echo [WARN] Standard push failed. Trying rebase with remote main...
+git pull --rebase origin main
+if errorlevel 1 goto :PUSH_FAIL
+git push -u origin main
+if errorlevel 1 goto :PUSH_FAIL
+goto :ASK_TAG
 
+:PUSH_FAIL
+echo [ERROR] git push origin main failed. Please check remote access and branch history.
+goto :DONE_SYNC
+
+:ASK_TAG
 echo.
 set "TAG_CONFIRM="
 set /p TAG_CONFIRM="Create and push GitHub Release tag v%APP_VER%? ^(Y/N^): "
 if /i not "%TAG_CONFIRM%"=="Y" goto :DONE_SYNC
 
-git tag -a "v%APP_VER%" -m "Release v%APP_VER%"
-git push origin "v%APP_VER%"
+git tag -f -a "v%APP_VER%" -m "Release v%APP_VER%"
+git push -f origin "v%APP_VER%"
 echo.
 echo [DONE] Tag v%APP_VER% pushed! GitHub Actions will build and publish the installer release.
 
@@ -2785,7 +2818,7 @@ rm -rf __pycache__ scripts/__pycache__ dist_bin dist_release build Output *.tmp 
 
 # 4. 푸시 스크립트 및 불필요 파일 추적 해제
 echo "[4/6] 푸시 스크립트(.bat/.sh) 및 제외 파일 인덱스 정리..."
-git rm -r --cached --ignore-unmatch scripts/github_sync.bat scripts/github_sync.sh github_sync.bat github_sync.sh bun.lock assets workspace >/dev/null 2>&1 || true
+git rm -r --cached --ignore-unmatch scripts/github_sync.bat scripts/github_sync.sh github_sync.bat github_sync.sh bun.lock assets public/assets workspace >/dev/null 2>&1 || true
 
 # 5. Git 스테이징
 echo "[5/6] Git 핵심 파일 추가 및 상태 점검..."
@@ -2800,11 +2833,11 @@ git commit -m "\${COMMIT_MSG}" || true
 
 read -p "원격 저장소(origin main)로 푸시하시겠습니까? (y/N): " PUSH_CONFIRM
 if [[ "$PUSH_CONFIRM" =~ ^[Yy]$ ]]; then
-    git push origin main
+    git push -u origin main
     read -p "GitHub Release 태그(v\${APP_VER})를 생성하고 푸시하시겠습니까? (y/N): " TAG_CONFIRM
     if [[ "$TAG_CONFIRM" =~ ^[Yy]$ ]]; then
-        git tag -a "v\${APP_VER}" -m "Release v\${APP_VER}" || true
-        git push origin "v\${APP_VER}"
+        git tag -f -a "v\${APP_VER}" -m "Release v\${APP_VER}"
+        git push -f origin "v\${APP_VER}"
         echo "[완료] v\${APP_VER} 태그 푸시 완료! GitHub Actions에서 인스톨러 단일 파일이 자동 빌드됩니다."
     fi
 fi
@@ -2839,17 +2872,17 @@ jobs:
 
     steps:
       - name: 📥 Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # [2026 EOL 정책 준수] Node.js 20 공식 폐기에 따라 Node.js 22 LTS 사용
+      # [2026 EOL 정책 준수] Node.js 20 공식 폐기에 따라 Node.js 22 LTS + Node 24 네이티브 액션 사용
       - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: 🐍 Setup Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -2868,7 +2901,7 @@ jobs:
 
       - name: 📦 Install Node.js Dependencies & Build Web Assets
         run: |
-          npm install
+          npm ci
           npm run lint
           npm run build
 
@@ -2890,7 +2923,7 @@ jobs:
           call build_dll.bat
           if exist WinNetCoreNative.dll (
             copy /y WinNetCoreNative.dll ..\\\\
-            echo [성공] WinNetCoreNative.dll 컴파일 및 루트 디렉터리 복사 완료
+            echo [OK] WinNetCoreNative.dll compiled and copied to root
           )
           cd ..
 
@@ -2914,11 +2947,19 @@ jobs:
             }
           }
 
-      - name: 🚚 Prepare Clean Single Installer Asset for Release
+      - name: 🏷️ Determine Release Tag
+        id: get_tag
         shell: pwsh
         run: |
           $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = if ($env:GITHUB_REF_NAME -and $env:GITHUB_REF_NAME.StartsWith("v")) { $env:GITHUB_REF_NAME } else { "v$pkgVer" }
+          echo "TAG=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Release Tag: $tag"
+
+      - name: 🚚 Prepare Clean Single Installer Asset for Release
+        shell: pwsh
+        run: |
+          $tag = "\${{ steps.get_tag.outputs.TAG }}"
           New-Item -ItemType Directory -Force -Path "dist_release" | Out-Null
           $setupExe = Get-ChildItem -Path "Output" -Filter "*Setup*.exe" | Select-Object -First 1
           if ($setupExe) {
@@ -2932,10 +2973,11 @@ jobs:
 
       # [릴리스 규칙] 불필요한 파일 없이 '인스톨러 파일만' 릴리스 자산으로 업로드
       - name: 🚀 Publish GitHub Release (Installer Asset Only)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
+          tag_name: \${{ steps.get_tag.outputs.TAG }}
           files: dist_release/NetworkConfigTool_Setup_*.exe
-          name: "NetworkConfigTool \${{ github.ref_name }}"
+          name: "NetworkConfigTool \${{ steps.get_tag.outputs.TAG }}"
           generate_release_notes: true
           draft: false
           prerelease: false
