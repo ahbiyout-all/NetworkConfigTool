@@ -18,6 +18,11 @@ import subprocess
 import shutil
 import argparse
 
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+
 APP_VERSION = "2.6.0"
 VERSION_INFO_CONTENT = """# UTF-8
 # ==============================================================================

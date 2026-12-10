@@ -39,6 +39,8 @@ if not errorlevel 1 (
 echo [WARN] No C compiler ^(cl.exe, gcc.exe, clang.exe^) found in PATH.
 echo Please install Visual Studio C++ Build Tools or MinGW-w64 ^(GCC^).
 echo.
+if /i "%GITHUB_ACTIONS%"=="true" exit /b 0
+if /i "%CI%"=="true" exit /b 0
 pause
 exit /b 1
 
@@ -50,7 +52,7 @@ if exist "def_file.def" set DEF_ARG=/DEF:def_file.def
 cl.exe /nologo /O2 /MD /DWINNETCORE_EXPORTS /LD win_net_core.c /Fe:WinNetCoreNative.dll /link /DLL %DEF_ARG% ws2_32.lib iphlpapi.lib advapi32.lib kernel32.lib
 if errorlevel 1 (
     echo [ERROR] MSVC build failed!
-    pause
+    if /i not "%GITHUB_ACTIONS%"=="true" pause
     exit /b 1
 )
 goto :COPY_OUTPUT
@@ -61,7 +63,7 @@ echo [2/3] Compiling high-performance DLL using MinGW-w64 GCC...
 gcc -O3 -shared -DWINNETCORE_EXPORTS -o WinNetCoreNative.dll win_net_core.c -lws2_32 -liphlpapi -ladvapi32 -lkernel32 -s
 if errorlevel 1 (
     echo [ERROR] GCC build failed!
-    pause
+    if /i not "%GITHUB_ACTIONS%"=="true" pause
     exit /b 1
 )
 goto :COPY_OUTPUT
@@ -72,7 +74,7 @@ echo [2/3] Compiling high-performance DLL using LLVM Clang...
 clang -O3 -shared -DWINNETCORE_EXPORTS -o WinNetCoreNative.dll win_net_core.c -lws2_32 -liphlpapi -ladvapi32 -lkernel32
 if errorlevel 1 (
     echo [ERROR] Clang build failed!
-    pause
+    if /i not "%GITHUB_ACTIONS%"=="true" pause
     exit /b 1
 )
 goto :COPY_OUTPUT
@@ -96,4 +98,6 @@ if exist "WinNetCoreNative.dll" (
 )
 
 echo.
+if /i "%GITHUB_ACTIONS%"=="true" exit /b 0
+if /i "%CI%"=="true" exit /b 0
 pause

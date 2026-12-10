@@ -16,6 +16,11 @@ import os
 import re
 import sys
 
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+
 # 검사에서 제외할 폴더 및 파일
 EXCLUDED_DIRS = {'.git', 'node_modules', 'dist', 'build', '__pycache__', '.vite', 'Output', 'dist_release', 'assets', 'workspace'}
 EXCLUDED_EXTS = {'.png', '.jpg', '.jpeg', '.ico', '.gif', '.exe', '.dll', '.woff', '.woff2'}
